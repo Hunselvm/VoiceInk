@@ -1,0 +1,33 @@
+name: Build VoiceInk Local
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check toolchain
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          xcodebuild -version
+          swift --version
+          command -v cmake || brew install cmake
+
+      - name: Build VoiceInk (local open-source build)
+        run: make local LOCAL_CODESIGN_IDENTITY=-
+
+      - name: Package VoiceInk.app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent "$HOME/Downloads/VoiceInk.app" VoiceInk.app.zip
+          ls -lh VoiceInk.app.zip
+
+      - name: Upload VoiceInk.app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceInk-app
+          path: VoiceInk.app.zip
+          retention-days: 7
